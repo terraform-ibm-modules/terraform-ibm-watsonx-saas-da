@@ -37,12 +37,6 @@ const yamlLocation = "../common-dev-assets/common-go-assets/common-permanent-res
 
 var permanentResources map[string]interface{}
 
-// required for Rest API provider 2.x. Alternatively, need to add `ignore_all_server_changes=true` in restapi_object resources.
-var IgnoreUpdates = []string{
-	"module.storage_delegation[0].restapi_object.storage_delegation",
-	"module.configure_project[0].restapi_object.configure_project",
-}
-
 // TestMain will be run before any parallel tests, used to read data from yaml for use with tests
 func TestMain(m *testing.M) {
 
@@ -61,9 +55,6 @@ func setupOptionsRootDA(t *testing.T, prefix string, dir string) *testhelper.Tes
 		Testing:      t,
 		TerraformDir: dir,
 		Prefix:       prefix,
-		IgnoreUpdates: testhelper.Exemptions{
-			List: IgnoreUpdates,
-		},
 	})
 
 	options.TerraformVars = map[string]interface{}{
@@ -154,9 +145,6 @@ func TestWithExistingKPKey(t *testing.T) {
 	options := testhelper.TestOptionsDefault(&testhelper.TestOptions{
 		Testing:      t,
 		TerraformDir: rootDaDir,
-		IgnoreUpdates: testhelper.Exemptions{
-			List: IgnoreUpdates,
-		},
 	})
 
 	options.TerraformVars = map[string]interface{}{
@@ -189,9 +177,6 @@ func TestWithExistingKP(t *testing.T) {
 	options := testhelper.TestOptionsDefault(&testhelper.TestOptions{
 		Testing:      t,
 		TerraformDir: rootDaDir,
-		IgnoreUpdates: testhelper.Exemptions{
-			List: IgnoreUpdates,
-		},
 	})
 
 	options.TerraformVars = map[string]interface{}{
@@ -224,9 +209,6 @@ func TestRunUpgradeExistingKPNewKey(t *testing.T) {
 		Testing:      t,
 		TerraformDir: rootDaDir,
 		Prefix:       "existing-kp-upg",
-		IgnoreUpdates: testhelper.Exemptions{
-			List: IgnoreUpdates,
-		},
 	})
 	options.TerraformVars = map[string]interface{}{
 		"region":                    region,
