@@ -11,7 +11,7 @@ module "resource_group" {
     ibm = ibm.deployer
   }
   source                       = "terraform-ibm-modules/resource-group/ibm"
-  version                      = "1.6.0"
+  version                      = "1.6.1"
   existing_resource_group_name = var.existing_resource_group_name
 }
 
@@ -35,11 +35,6 @@ locals {
 
 # Configuring outputs
 locals {
-  watsonx_assistant_crn           = var.existing_assistant_instance != null ? data.ibm_resource_instance.existing_assistant_instance[0].crn : var.watsonx_assistant_plan != local.skip_install ? resource.ibm_resource_instance.assistant_instance[0].crn : null
-  watsonx_assistant_guid          = var.existing_assistant_instance != null ? data.ibm_resource_instance.existing_assistant_instance[0].guid : var.watsonx_assistant_plan != local.skip_install ? resource.ibm_resource_instance.assistant_instance[0].guid : null
-  watsonx_assistant_name          = var.existing_assistant_instance != null ? data.ibm_resource_instance.existing_assistant_instance[0].resource_name : var.watsonx_assistant_plan != local.skip_install ? ibm_resource_instance.assistant_instance[0].resource_name : null
-  watsonx_assistant_plan_id       = var.existing_assistant_instance != null ? null : var.watsonx_assistant_plan != local.skip_install ? resource.ibm_resource_instance.assistant_instance[0].resource_plan_id : null
-  watsonx_assistant_dashboard_url = var.existing_assistant_instance != null ? null : var.watsonx_assistant_plan != local.skip_install ? resource.ibm_resource_instance.assistant_instance[0].dashboard_url : null
 
   watson_discovery_crn           = var.existing_discovery_instance != null ? data.ibm_resource_instance.existing_discovery_instance[0].crn : var.watson_discovery_plan != local.skip_install ? ibm_resource_instance.discovery_instance[0].crn : null
   watson_discovery_guid          = var.existing_discovery_instance != null ? data.ibm_resource_instance.existing_discovery_instance[0].guid : var.watson_discovery_plan != local.skip_install ? ibm_resource_instance.discovery_instance[0].guid : null
@@ -85,21 +80,21 @@ locals {
 module "existing_cos_crn_parser" {
   count   = var.existing_cos_instance_crn != null ? 1 : 0
   source  = "terraform-ibm-modules/common-utilities/ibm//modules/crn-parser"
-  version = "1.5.0"
+  version = "1.9.0"
   crn     = var.existing_cos_instance_crn
 }
 
 module "cos_kms_key_crn_parser" {
   count   = var.enable_cos_kms_encryption && var.cos_kms_key_crn != null ? 1 : 0
   source  = "terraform-ibm-modules/common-utilities/ibm//modules/crn-parser"
-  version = "1.5.0"
+  version = "1.9.0"
   crn     = var.cos_kms_key_crn
 }
 
 module "cos_kms_crn_parser" {
   count   = var.enable_cos_kms_encryption && var.cos_kms_key_crn == null ? 1 : 0
   source  = "terraform-ibm-modules/common-utilities/ibm//modules/crn-parser"
-  version = "1.5.0"
+  version = "1.9.0"
   crn     = var.cos_kms_crn
 }
 
@@ -165,7 +160,7 @@ module "cos" {
   }
   count             = var.existing_cos_instance_crn == null ? 1 : 0
   source            = "terraform-ibm-modules/cos/ibm//modules/fscloud"
-  version           = "10.16.0"
+  version           = "11.2.12"
   resource_group_id = module.resource_group.resource_group_id
   cos_instance_name = "${local.prefix}cos-instance"
   cos_plan          = var.cos_plan
@@ -249,40 +244,11 @@ moved {
   to   = ibm_resource_instance.machine_learning_instance[0]
 }
 
-##############################################################################################################
-# watsonx Assistant
-##############################################################################################################
-
-data "ibm_resource_instance" "existing_assistant_instance" {
-  provider   = ibm.deployer
-  count      = var.existing_assistant_instance != null ? 1 : 0
-  identifier = var.existing_assistant_instance
-}
-
-resource "ibm_resource_instance" "assistant_instance" {
-  provider          = ibm.deployer
-  count             = var.existing_assistant_instance != null ? 0 : var.watsonx_assistant_plan == local.skip_install ? 0 : 1
-  name              = "${local.prefix}watsonx-assistant-instance"
-  service           = "conversation"
-  plan              = var.watsonx_assistant_plan
-  location          = var.region
-  resource_group_id = module.resource_group.resource_group_id
-
-  parameters = {
-    service-endpoints = var.watsonx_assistant_service_endpoints
-  }
-
-  timeouts {
-    create = "15m"
-    update = "15m"
-    delete = "15m"
-  }
-
+# This block prevents Terraform from destroying existing assistant instances in state.
+removed {
+  from = ibm_resource_instance.assistant_instance
   lifecycle {
-    precondition {
-      condition     = var.watsonx_assistant_plan == "free" ? var.watsonx_assistant_service_endpoints == "public" : true
-      error_message = "The lite plan only supports public endpoints."
-    }
+    destroy = false
   }
 }
 
@@ -409,7 +375,7 @@ module "configure_user" {
     ibm = ibm.deployer
   }
   source            = "terraform-ibm-modules/watsonx-ai/ibm//modules/configure_user"
-  version           = "2.17.3"
+  version           = "3.0.2"
   resource_group_id = module.resource_group.resource_group_id
   region            = var.region
 }
@@ -420,7 +386,7 @@ module "configure_user" {
 
 module "storage_delegation" {
   source  = "terraform-ibm-modules/watsonx-ai/ibm//modules/storage_delegation"
-  version = "2.17.3"
+  version = "3.0.2"
   count   = var.enable_cos_kms_encryption ? 1 : 0
   providers = {
     ibm     = ibm.deployer
@@ -437,7 +403,7 @@ module "storage_delegation" {
 
 module "configure_project" {
   source  = "terraform-ibm-modules/watsonx-ai/ibm//modules/configure_project"
-  version = "2.17.3"
+  version = "3.0.2"
   providers = {
     restapi = restapi.restapi_watsonx_admin
   }
