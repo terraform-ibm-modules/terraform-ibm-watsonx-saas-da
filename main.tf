@@ -1,7 +1,3 @@
-data "ibm_iam_auth_token" "restapi" {
-  provider = ibm.watsonx_admin
-}
-
 ##############################################################################################################
 # Resource Group
 ##############################################################################################################
@@ -389,9 +385,9 @@ module "storage_delegation" {
   version = "3.0.2"
   count   = var.enable_cos_kms_encryption ? 1 : 0
   providers = {
-    ibm     = ibm.deployer
-    restapi = restapi.restapi_watsonx_admin
+    ibm = ibm.deployer
   }
+  ibmcloud_api_key              = var.ibmcloud_api_key
   cos_instance_guid             = local.cos_instance_guid
   cos_kms_key_crn               = local.kms_key_crn
   skip_iam_authorization_policy = var.skip_iam_authorization_policy
@@ -405,11 +401,13 @@ module "configure_project" {
   source  = "terraform-ibm-modules/watsonx-ai/ibm//modules/configure_project"
   version = "3.0.2"
   providers = {
-    restapi = restapi.restapi_watsonx_admin
+    ibm = ibm.watsonx_admin
   }
   depends_on = [module.storage_delegation]
   count      = var.watsonx_project_name == null || var.watsonx_project_name == "" ? 0 : 1
   region     = var.region
+
+  ibmcloud_api_key = var.watsonx_admin_api_key == null || var.watsonx_admin_api_key == "" ? var.ibmcloud_api_key : var.watsonx_admin_api_key
 
   # watsonx Project
   project_name                   = "${local.prefix}${var.watsonx_project_name}"
